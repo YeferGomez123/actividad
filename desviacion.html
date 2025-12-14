@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Media y Desviación</title>
+
+  <style>
+    :root{
+      --bg:#0f172a;
+      --card:#111827cc;
+      --accent:#22c55e;
+      --accent-2:#06b6d4;
+      --text:#e5e7eb;
+      --muted:#9ca3af;
+      --border:#1f2933;
+    }
+
+    *{box-sizing:border-box}
+
+    body{
+      margin:0;
+      min-height:100vh;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: radial-gradient(circle at top, #020617, #0f172a);
+      color:var(--text);
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      padding:20px;
+    }
+
+    .card{
+      width:760px;
+      max-width:100%;
+      background:var(--card);
+      backdrop-filter: blur(14px);
+      border:1px solid var(--border);
+      border-radius:16px;
+      padding:28px;
+      box-shadow:0 30px 60px rgba(0,0,0,.45);
+    }
+
+    h1{
+      text-align:center;
+      margin-bottom:20px;
+      color:var(--accent);
+      letter-spacing:.5px;
+    }
+
+    label{
+      display:block;
+      margin-top:12px;
+      margin-bottom:4px;
+      font-weight:600;
+      color:#c7d2fe;
+    }
+
+    input[type=number]{
+      width:100%;
+      padding:10px 12px;
+      border-radius:10px;
+      border:1px solid var(--border);
+      background:#020617;
+      color:var(--text);
+      font-size:14px;
+    }
+
+    input:focus{
+      outline:none;
+      border-color:var(--accent);
+    }
+
+    .controls{
+      display:flex;
+      gap:12px;
+      margin-top:16px;
+      flex-wrap:wrap;
+    }
+
+    button{
+      padding:10px 16px;
+      border-radius:999px;
+      border:none;
+      font-weight:600;
+      cursor:pointer;
+      transition:.2s;
+      background:linear-gradient(135deg,var(--accent),var(--accent-2));
+      color:#022c22;
+    }
+
+    button.secondary{
+      background:transparent;
+      color:var(--accent);
+      border:2px solid var(--accent);
+    }
+
+    button:hover{
+      transform:translateY(-2px);
+      filter:brightness(1.1);
+    }
+
+    .matrix-wrap{
+      margin-top:20px;
+      padding:16px;
+      border-radius:14px;
+      background:#020617;
+      border:1px solid var(--border);
+      overflow:auto;
+      display:none;
+    }
+
+    table{
+      width:100%;
+      border-collapse:collapse;
+    }
+
+    th,td{
+      border:1px solid var(--border);
+      padding:6px;
+      text-align:center;
+      font-size:13px;
+    }
+
+    th{
+      background:#020617;
+      color:var(--accent);
+    }
+
+    td input{
+      width:70px;
+      padding:6px;
+      background:#020617;
+      color:var(--text);
+      border:1px solid var(--border);
+      border-radius:8px;
+      text-align:center;
+    }
+
+    .results{
+      margin-top:20px;
+    }
+
+    .results h3{
+      color:var(--accent-2);
+      margin-bottom:8px;
+    }
+
+    .footer{
+      margin-top:16px;
+      text-align:center;
+      font-size:13px;
+      color:var(--muted);
+    }
+
+    @media(max-width:600px){
+      .controls{flex-direction:column}
+    }
+  </style>
+</head>
+
+<body>
+  <div class="card">
+    <h1>Media & Desviación Estándar</h1>
+
+    <label>Número de Filas</label>
+    <input id="n" type="number" value="3" min="1" max="50">
+
+    <label>Número de Columnas</label>
+    <input id="m" type="number" value="3" min="1" max="50">
+
+    <div class="controls">
+      <button id="generate">Generar matriz</button>
+      <button id="randomize" class="secondary">Aleatorios</button>
+      <button id="calculate" style="margin-left:auto">Calcular</button>
+    </div>
+
+    <div class="matrix-wrap" id="matrixWrap"></div>
+
+    <div class="results" id="results"></div>
+
+    <div class="footer">
+      Desviación poblacional σ = √(Σ(x − μ)² / n)
+    </div>
+  </div>
+
+<script>
+function createMatrixInputs(n,m){
+  const wrap=document.getElementById("matrixWrap");
+  wrap.style.display="block";
+  wrap.innerHTML="";
+
+  const table=document.createElement("table");
+  const thead=document.createElement("thead");
+  const trh=document.createElement("tr");
+  trh.innerHTML="<th></th>";
+  for(let c=0;c<m;c++) trh.innerHTML+=`<th>C${c+1}</th>`;
+  thead.appendChild(trh);
+  table.appendChild(thead);
+
+  const tbody=document.createElement("tbody");
+  for(let r=0;r<n;r++){
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<th>F${r+1}</th>`;
+    for(let c=0;c<m;c++){
+      tr.innerHTML+=`<td><input type="number" step="any" data-r="${r}" data-c="${c}"></td>`;
+    }
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody);
+  wrap.appendChild(table);
+}
+
+function meanStd(arr){
+  const v=arr.filter(x=>!isNaN(x));
+  if(!v.length) return {mean:NaN,std:NaN,count:0};
+  const n=v.length;
+  const mean=v.reduce((a,b)=>a+b,0)/n;
+  const varp=v.reduce((s,x)=>s+(x-mean)**2,0)/n;
+  return {mean,std:Math.sqrt(varp),count:n};
+}
+
+function calculate(){
+  const inputs=[...document.querySelectorAll("#matrixWrap input")];
+  if(!inputs.length) return;
+
+  let maxr=0,maxc=0;
+  inputs.forEach(i=>{
+    maxr=Math.max(maxr,+i.dataset.r);
+    maxc=Math.max(maxc,+i.dataset.c);
+  });
+
+  const mat=Array.from({length:maxr+1},()=>Array(maxc+1).fill(NaN));
+  inputs.forEach(i=>{
+    mat[i.dataset.r][i.dataset.c]=i.value===""?NaN:+i.value;
+  });
+
+  const rows=mat.map(meanStd);
+  const cols=mat[0].map((_,c)=>meanStd(mat.map(r=>r[c])));
+  const all=meanStd(mat.flat());
+
+  const res=document.getElementById("results");
+  res.innerHTML="<h3>Resultados</h3>";
+
+  const makeTable=(title,data,label)=>{
+    let h=`<table><tr><th>${label}</th><th>n</th><th>Media</th><th>σ</th></tr>`;
+    data.forEach((d,i)=>{
+      h+=`<tr><td>${label}${i+1}</td><td>${d.count}</td><td>${isNaN(d.mean)?"-":d.mean.toFixed(4)}</td><td>${isNaN(d.std)?"-":d.std.toFixed(4)}</td></tr>`;
+    });
+    h+="</table>";
+    return h;
+  };
+
+  res.innerHTML+=makeTable("Filas",rows,"F");
+  res.innerHTML+=makeTable("Columnas",cols,"C");
+  res.innerHTML+=`<p><strong>General:</strong> n=${all.count}, μ=${all.mean.toFixed(4)}, σ=${all.std.toFixed(4)}</p>`;
+}
+
+document.getElementById("generate").onclick=()=>createMatrixInputs(+n.value,+m.value);
+document.getElementById("calculate").onclick=calculate;
+document.getElementById("randomize").onclick=()=>{
+  document.querySelectorAll("#matrixWrap input")
+    .forEach(i=>i.value=(Math.random()*100-50).toFixed(2));
+};
+
+createMatrixInputs(+n.value,+m.value);
+</script>
+</body>
+</html>
